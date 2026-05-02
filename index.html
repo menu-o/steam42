@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ManifestHub Downloader | تحميل الملفات</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'cairo': ['Cairo', 'sans-serif'],
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        accent: {
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'gradient': 'gradient 8s linear infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        gradient: {
+                            '0%': { backgroundPosition: '0% 50%' },
+                            '50%': { backgroundPosition: '100% 50%' },
+                            '100%': { backgroundPosition: '0% 50%' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 20px rgba(139, 92, 246, 0.3)' },
+                            '100%': { boxShadow: '0 0 40px rgba(139, 92, 246, 0.6)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        
+        .glass-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .search-glow:focus {
+            box-shadow: 0 0 60px rgba(139, 92, 246, 0.4), inset 0 0 20px rgba(139, 92, 246, 0.1);
+        }
+        
+        .btn-shine {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-shine::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-shine:hover::before {
+            left: 100%;
+        }
+        
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.5;
+        }
+        
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(139,92,246,0.6) 0%, transparent 70%);
+            top: -200px;
+            right: -100px;
+            animation: float 8s ease-in-out infinite;
+        }
+        
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(14,165,233,0.5) 0%, transparent 70%);
+            bottom: -150px;
+            left: -100px;
+            animation: float 10s ease-in-out infinite reverse;
+        }
+        
+        .orb-3 {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(236,72,153,0.4) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse-slow 4s ease-in-out infinite;
+        }
+        
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .input-animate {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .input-animate:focus {
+            transform: scale(1.02);
+        }
+        
+        .download-card {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(20px);
+            opacity: 0;
+        }
+        
+        .download-card.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .loading-ring {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .number-badge {
+            background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .history-item {
+            transition: all 0.3s ease;
+        }
+        
+        .history-item:hover {
+            transform: translateX(-5px);
+            background: rgba(255,255,255,0.05);
+        }
+        
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+            animation: particle-float 15s infinite;
+        }
+        
+        @keyframes particle-float {
+            0%, 100% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="font-cairo text-white">
+    <!-- Background Elements -->
+    <div class="grid-bg"></div>
+    <div class="particles" id="particles"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    
+    <!-- Main Content -->
+    <div class="relative z-10 min-h-screen flex flex-col">
+        
+        <!-- Header -->
+        <header class="glass sticky top-0 z-50 border-b border-white/10">
+            <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 flex items-center justify-center">
+                        <i data-lucide="download-cloud" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold font-inter tracking-tight">Manifest<span class="text-violet-400">Hub</span></h1>
+                        <p class="text-xs text-gray-400">Downloader</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="https://github.com/SteamAutoCracks/ManifestHub" target="_blank" 
+                       class="flex items-center gap-2 px-4 py-2 rounded-lg glass hover:bg-white/10 transition-all duration-300 text-sm">
+                        <i data-lucide="github" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">المصدر على GitHub</span>
+                    </a>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Hero Section -->
+        <main class="flex-1 flex items-center justify-center px-6 py-12">
+            <div class="w-full max-w-4xl">
+                
+                <!-- Title -->
+                <div class="text-center mb-12">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-6">
+                        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                        <span class="text-sm text-gray-300">النظام يعمل بكفاءة عالية</span>
+                    </div>
+                    <h2 class="text-4xl md:text-6xl font-bold mb-4 leading-tight">
+                        تحميل ملفات
+                        <span class="bg-gradient-to-r from-violet-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent">
+                            ManifestHub
+                        </span>
+                    </h2>
+                    <p class="text-gray-400 text-lg max-w-2xl mx-auto">
+                        أدخل رقم التطبيق (App ID) للحصول على الملفات مباشرة من المستودع
+                    </p>
+                </div>
+                
+                <!-- Search Box -->
+                <div class="glass-card rounded-3xl p-2 md:p-3 mb-8 animate-glow">
+                    <div class="flex flex-col md:flex-row gap-3">
+                        <div class="flex-1 relative">
+                            <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+                                <i data-lucide="search" class="w-5 h-5"></i>
+                            </div>
+                            <input 
+                                type="text" 
+                                id="appIdInput"
+                                placeholder="أدخل رقم التطبيق مثال: 730"
+                                class="w-full bg-black/30 border border-white/10 rounded-2xl px-12 py-4 text-lg outline-none search-glow input-animate text-right placeholder:text-gray-500"
+                            >
+                            <div class="absolute left-4 top-1/2 -translate-y-1/2">
+                                <kbd class="hidden md:inline-block px-2 py-1 text-xs bg-white/10 rounded text-gray-400">Enter</kbd>
+                            </div>
+                        </div>
+                        <button 
+                            id="downloadBtn"
+                            onclick="startDownload()"
+                            class="btn-shine bg-gradient-to-r from-violet-600 to-pink-600 hover:from-violet-500 hover:to-pink-500 text-white font-semibold px-8 py-4 rounded-2xl flex items-center justify-center gap-2 transition-all duration-300 transform hover:scale-105 shadow-lg shadow-violet-500/25"
+                        >
+                            <span id="btnText">تحميل الملفات</span>
+                            <i data-lucide="arrow-down" class="w-5 h-5" id="btnIcon"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Download Card (Hidden by default) -->
+                <div id="downloadCard" class="download-card glass-card rounded-3xl p-6 mb-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
+                                <i data-lucide="file-archive" class="w-6 h-6 text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg">جاهز للتحميل</h3>
+                                <p class="text-sm text-gray-400" id="fileName">manifest_730.zip</p>
+                            </div>
+                        </div>
+                        <a 
+                            id="downloadLink"
+                            href="#"
+                            target="_blank"
+                            class="btn-shine bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-400 hover:to-emerald-400 text-white font-semibold px-6 py-3 rounded-xl flex items-center gap-2 transition-all duration-300"
+                        >
+                            <span>تحميل الآن</span>
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </a>
+                    </div>
+                    <div class="bg-black/30 rounded-xl p-4">
+                        <div class="flex items-center justify-between text-sm mb-2">
+                            <span class="text-gray-400">الرابط المباشر:</span>
+                            <button onclick="copyLink()" class="text-violet-400 hover:text-violet-300 flex items-center gap-1 transition-colors">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                <span>نسخ</span>
+                            </button>
+                        </div>
+                        <code id="directLink" class="block text-xs md:text-sm text-gray-300 break-all font-mono bg-black/50 p-3 rounded-lg"></code>
+                    </div>
+                </div>
+                
+                <!-- Features -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    <div class="glass rounded-2xl p-5 hover:bg-white/5 transition-all duration-300 group">
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                            <i data-lucide="zap" class="w-5 h-5 text-blue-400"></i>
+                        </div>
+                        <h3 class="font-semibold mb-1">سريع وفعال</h3>
+                        <p class="text-sm text-gray-400">تحميل مباشر من GitHub بدون وسائط</p>
+                    </div>
+                    <div class="glass rounded-2xl p-5 hover:bg-white/5 transition-all duration-300 group">
+                        <div class="w-10 h-10 rounded-xl bg-violet-500/20 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                            <i data-lucide="shield-check" class="w-5 h-5 text-violet-400"></i>
+                        </div>
+                        <h3 class="font-semibold mb-1">آمن وموثوق</h3>
+                        <p class="text-sm text-gray-400">ملفات مأخوذة من المصدر الرسمي</p>
+                    </div>
+                    <div class="glass rounded-2xl p-5 hover:bg-white/5 transition-all duration-300 group">
+                        <div class="w-10 h-10 rounded-xl bg-pink-500/20 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                            <i data-lucide="mouse-pointer-click" class="w-5 h-5 text-pink-400"></i>
+                        </div>
+                        <h3 class="font-semibold mb-1">سهل الاستخدام</h3>
+                        <p class="text-sm text-gray-400">كل ما تحتاجه هو رقم التطبيق</p>
+                    </div>
+                </div>
+                
+                <!-- History -->
+                <div class="glass rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-semibold flex items-center gap-2">
+                            <i data-lucide="history" class="w-4 h-4 text-gray-400"></i>
+                            سجل التحميلات
+                        </h3>
+                        <button onclick="clearHistory()" class="text-xs text-gray-400 hover:text-red-400 transition-colors">
+                            مسح السجل
+                        </button>
+                    </div>
+                    <div id="historyList" class="space-y-2 max-h-48 overflow-y-auto">
+                        <p class="text-sm text-gray-500 text-center py-4">لا يوجد سجل تحميلات بعد</p>
+                    </div>
+                </div>
+                
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="glass border-t border-white/10 py-6">
+            <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+                <p class="text-sm text-gray-500">
+                    © 2024 ManifestHub Downloader. جميع الحقوق محفوظة.
+                </p>
+                <p class="text-xs text-gray-600">
+                    هذا الموقع غير تابع لـ Steam أو GitHub رسمياً
+                </p>
+            </div>
+        </footer>
+        
+    </div>
+    
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Create particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 30; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+            particlesContainer.appendChild(particle);
+        }
+        
+        // Load history from localStorage
+        let downloadHistory = JSON.parse(localStorage.getItem('manifestHistory') || '[]');
+        
+        // Update history display
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            if (downloadHistory.length === 0) {
+                historyList.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">لا يوجد سجل تحميلات بعد</p>';
+                return;
+            }
+            
+            historyList.innerHTML = downloadHistory.map(item => `
+                <div class="history-item flex items-center justify-between p-3 rounded-xl bg-white/5 cursor-pointer" onclick="loadFromHistory('${item.appId}')">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500/30 to-pink-500/30 flex items-center justify-center">
+                            <span class="text-xs font-bold number-badge">#${item.appId}</span>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium">App ID: ${item.appId}</p>
+                            <p class="text-xs text-gray-500">${item.date}</p>
+                        </div>
+                    </div>
+                    <a href="${item.url}" target="_blank" class="p-2 rounded-lg hover:bg-white/10 transition-colors" onclick="event.stopPropagation()">
+                        <i data-lucide="external-link" class="w-4 h-4 text-gray-400"></i>
+                    </a>
+                </div>
+            `).join('');
+            
+            lucide.createIcons();
+        }
+        
+        // Load from history
+        function loadFromHistory(appId) {
+            document.getElementById('appIdInput').value = appId;
+            startDownload();
+        }
+        
+        // Clear history
+        function clearHistory() {
+            downloadHistory = [];
+            localStorage.setItem('manifestHistory', JSON.stringify(downloadHistory));
+            updateHistory();
+        }
+        
+        // Start download process
+        function startDownload() {
+            const input = document.getElementById('appIdInput');
+            const appId = input.value.trim();
+            
+            if (!appId || isNaN(appId)) {
+                input.classList.add('border-red-500');
+                setTimeout(() => input.classList.remove('border-red-500'), 500);
+                input.focus();
+                return;
+            }
+            
+            // Loading state
+            const btn = document.getElementById('downloadBtn');
+            const btnText = document.getElementById('btnText');
+            const btnIcon = document.getElementById('btnIcon');
+            
+            btn.disabled = true;
+            btnText.textContent = 'جاري التحميل...';
+            btnIcon.outerHTML = '<div class="loading-ring"></div>';
+            
+            // Construct URL
+            const baseUrl = 'https://codeload.github.com/SteamAutoCracks/ManifestHub/zip/refs/heads/';
+            const downloadUrl = baseUrl + appId;
+            
+            // Simulate processing delay for better UX
+            setTimeout(() => {
+                // Show download card
+                const downloadCard = document.getElementById('downloadCard');
+                const fileName = document.getElementById('fileName');
+                const directLink = document.getElementById('directLink');
+                const downloadLink = document.getElementById('downloadLink');
+                
+                fileName.textContent = `manifest_${appId}.zip`;
+                directLink.textContent = downloadUrl;
+                downloadLink.href = downloadUrl;
+                
+                downloadCard.classList.add('show');
+                
+                // Reset button
+                btn.disabled = false;
+                btnText.textContent = 'تحميل الملفات';
+                btn.innerHTML = `
+                    <span id="btnText">تحميل الملفات</span>
+                    <i data-lucide="arrow-down" class="w-5 h-5"></i>
+                `;
+                lucide.createIcons();
+                
+                // Add to history
+                const now = new Date();
+                const dateStr = now.toLocaleDateString('ar-SA') + ' ' + now.toLocaleTimeString('ar-SA', {hour: '2-digit', minute: '2-digit'});
+                
+                // Remove if exists
+                downloadHistory = downloadHistory.filter(h => h.appId !== appId);
+                
+                // Add to beginning
+                downloadHistory.unshift({
+                    appId: appId,
+                    url: downloadUrl,
+                    date: dateStr
+                });
+                
+                // Keep only last 10
+                downloadHistory = downloadHistory.slice(0, 10);
+                
+                localStorage.setItem('manifestHistory', JSON.stringify(downloadHistory));
+                updateHistory();
+                
+                // Open download in new tab automatically
+                window.open(downloadUrl, '_blank');
+                
+            }, 800);
+        }
+        
+        // Copy link
+        function copyLink() {
+            const link = document.getElementById('directLink').textContent;
+            navigator.clipboard.writeText(link).then(() => {
+                const btn = event.currentTarget;
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>تم النسخ!</span>';
+                btn.classList.add('text-green-400');
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('text-green-400');
+                    lucide.createIcons();
+                }, 2000);
+            });
+        }
+        
+        // Enter key support
+        document.getElementById('appIdInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                startDownload();
+            }
+        });
+        
+        // Initial history load
+        updateHistory();
+    </script>
+</body>
+</html>
